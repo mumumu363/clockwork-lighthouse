@@ -1,14 +1,14 @@
-// A working best-game-01 entry (Node 22, standard library only): the game is this directory's
-// game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
-// modules, no library and no network request), and the program hands it in. It copies game/ and
-// screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
-// judge reads, with the vendored make.fun library. A starting point, not a winner: Block Dodger, a
-// plain 2D canvas game where a paddle dodges falling blocks and catches coins, with a title screen,
-// score, lives and levels, game over and restart, flat colours and no sound. Build your own game
-// (any genre, any library you vendor under game/, or none), put your 3 or 4 PNG or JPEG screenshots
-// in screenshots/ (the first by name is the cover) and run it.
+// The Clockwork Lighthouse — hand-in program (Node 22, standard library only).
+// The game itself is this directory's game/ folder: plain static files a desktop
+// browser loads fully offline (game/index.html and its ES modules, no library, no
+// network request). This program hands the entry in: it copies game/ and
+// screenshots/ from beside this file to /output and writes /output/dossier.json,
+// the summary the judge reads, with the vendored make.fun library. Before it does,
+// it prints its own pre-flight summary of the entry (file counts, screenshot sizes
+// and the total payload) so a local run shows at a glance what is about to be
+// handed in — see entrySummary() below, which is this entry's own addition.
 //
-// Serve it locally with `node serve.ts`, then open http://localhost:8080.
+// Serve the game locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
@@ -21,6 +21,33 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+
+/**
+ * This entry's own pre-flight summary: walk a folder and report how many files it
+ * holds and how many bytes they come to, one line per folder the hand-in copies.
+ * It only reads directory listings and file sizes, never file contents, so it is
+ * cheap enough to run on every hand-in, local or graded.
+ */
+function entrySummary(root: string, label: string): string {
+  let files = 0;
+  let bytes = 0;
+  const walk = (dir: string): void => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) walk(path);
+      else if (entry.isFile()) {
+        files += 1;
+        bytes += lstatSync(path).size;
+      }
+    }
+  };
+  walk(root);
+  return `${label}: ${files} file(s), ${bytes.toLocaleString('en-US')} bytes`;
+}
+
+console.log('The Clockwork Lighthouse — handing in:');
+console.log(`  ${entrySummary(join(here, 'game'), 'game')}`);
+if (existsSync(join(here, 'screenshots'))) console.log(`  ${entrySummary(join(here, 'screenshots'), 'screenshots')}`);
 
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
